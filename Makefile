@@ -1,5 +1,6 @@
 APP := kbot
-REGISTRY ?= ghcr.io/artemkuliniak
+REGISTRY ?= ghcr.io
+REPOSITORY ?= artemkuliniak/$(APP)
 VERSION ?= $(shell git describe --tags --abbrev=0 2>/dev/null || echo v1.0.0)-$(shell git rev-parse --short HEAD)
 
 
@@ -7,10 +8,17 @@ TARGETOS ?= $(shell docker version -f '{{.Server.Os}}' 2>/dev/null || go env GOO
 TARGETARCH ?= $(shell docker version -f '{{.Server.Arch}}' 2>/dev/null || go env GOARCH)
 
 BINARY = $(APP)$(if $(filter windows,$(TARGETOS)),.exe)
-IMAGE_TAG = $(REGISTRY)/$(APP):$(VERSION)-$(TARGETOS)-$(TARGETARCH)
+IMAGE_TAG = $(REGISTRY)/$(REPOSITORY):$(VERSION)-$(TARGETOS)-$(TARGETARCH)
 
 .PHONY: format lint test get build linux arm macos windows \
-	image image-linux image-arm image-macos image-windows push clean
+	image image-linux image-arm image-macos image-windows push clean version image-tag
+
+# Helpers used by CI: print the version / full image reference
+version:
+	@echo $(VERSION)
+
+image-tag:
+	@echo $(IMAGE_TAG)
 
 format:
 	gofmt -s -w ./

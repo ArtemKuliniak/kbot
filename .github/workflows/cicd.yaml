@@ -1,0 +1,76 @@
+name: KBOT-CICD
+
+on:
+  push:
+    branches:
+      - develop
+    paths-ignore:
+      - "helm/**"
+      - "**.md"
+
+env:
+  TARGETOS: linux
+  TARGETARCH: amd64
+
+permissions:
+  contents: write   # push the updated helm/values.yaml
+  packages: write   # push the image to ghcr.io
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags are needed for `git describe`
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: make test
+
+      - id: meta
+        name: Compute version
+        run: echo "version=$(make -s version)" >> "$GITHUB_OUTPUT"
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build image
+        run: make image REGISTRY=ghcr.io REPOSITORY=${GITHUB_REPOSITORY,,}
+
+      - name: Push image
+        run: make push REGISTRY=ghcr.io REPOSITORY=${GITHUB_REPOSITORY,,}
+
+  cd:
+    name: CD
+    runs-on: ubuntu-latest
+    needs: ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+
+      - name: Update image tag in helm/values.yaml
+        env:
+          VERSION: ${{ needs.ci.outputs.version }}
+        run: |
+          sed -i -E "s|^(  tag: ).*|\1\"${VERSION}\"|" helm/values.yaml
+          grep -n "tag:" helm/values.yaml
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "ci: bump kbot image to ${{ needs.ci.outputs.version }} [skip ci]"
+          git push origin develop
+      # ArgoCD (automated sync) watches helm/ on develop and rolls out the new tag.
