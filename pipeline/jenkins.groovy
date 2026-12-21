@@ -1,5 +1,5 @@
 pipeline {
-    agent any
+    agent { label 'built-in' }
 
     environment {
         REPO   = 'https://github.com/ArtemKuliniak/kbot.git'
