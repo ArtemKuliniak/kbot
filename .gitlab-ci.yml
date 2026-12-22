@@ -25,6 +25,13 @@ stages:
   - build
   - image
 
+variables:
+  GIT_DEPTH: 0
+  OS: "$[[ inputs.os ]]"
+  ARCH: "$[[ inputs.arch ]]"
+  RUN_TESTS: "$[[ inputs.run_tests ]]"
+  BUILD_IMAGE: "$[[ inputs.build_image ]]"
+
 info:
   stage: info
   image: alpine:3
