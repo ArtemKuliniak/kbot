@@ -1,0 +1,74 @@
+stages:
+  - info
+  - test
+  - build
+  - image
+
+variables:
+  GIT_DEPTH: 0
+  OS:
+    value: "linux"
+    options: ["linux", "darwin", "windows", "all"]
+    description: "Target OS (all = linux, darwin, windows)"
+  ARCH:
+    value: "amd64"
+    options: ["amd64", "arm64"]
+    description: "Target architecture"
+  RUN_TESTS:
+    value: "true"
+    options: ["true", "false"]
+    description: "Run lint and tests"
+  BUILD_IMAGE:
+    value: "false"
+    options: ["true", "false"]
+    description: "Build Docker image (linux/windows only)"
+
+info:
+  stage: info
+  image: alpine:3
+  script:
+    - echo "OS=$OS ARCH=$ARCH RUN_TESTS=$RUN_TESTS BUILD_IMAGE=$BUILD_IMAGE"
+
+test:
+  stage: test
+  image: quay.io/projectquay/golang:1.27
+  rules:
+    - if: $RUN_TESTS == "true"
+  script:
+    - make lint
+    - make test
+
+build:
+  stage: build
+  image: quay.io/projectquay/golang:1.27
+  parallel:
+    matrix:
+      - TARGETOS: ["linux", "darwin", "windows"]
+  rules:
+    - if: $OS == "all"
+    - if: $OS == $TARGETOS
+  script:
+    - EXT=""
+    - if [ "$TARGETOS" = "windows" ]; then EXT=".exe"; fi
+    - make build TARGETOS=$TARGETOS TARGETARCH=$ARCH
+    - mv kbot$EXT kbot-$TARGETOS-$ARCH$EXT
+  artifacts:
+    paths:
+      - kbot-*
+    expire_in: 1 week
+
+image:
+  stage: image
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  rules:
+    - if: $BUILD_IMAGE == "true" && $OS != "all" && $OS != "darwin"
+  before_script:
+    - apk add --no-cache make git
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - export REPO_PATH="${CI_REGISTRY_IMAGE#$CI_REGISTRY/}"
+    - make image push REGISTRY=$CI_REGISTRY REPOSITORY=$REPO_PATH TARGETOS=$OS TARGETARCH=$ARCH
