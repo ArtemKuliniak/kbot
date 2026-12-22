@@ -1,9 +1,3 @@
-stages:
-  - info
-  - test
-  - build
-  - image
-
 spec:
   inputs:
     os:
@@ -22,6 +16,14 @@ spec:
       type: boolean
       default: false
       description: "Build Docker image (linux/windows only)"
+
+---
+
+stages:
+  - info
+  - test
+  - build
+  - image
 
 info:
   stage: info
