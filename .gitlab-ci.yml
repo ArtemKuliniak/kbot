@@ -59,7 +59,7 @@ build:
       - kbot-*
     expire_in: 1 week
 
-image:
+docker-image:
   stage: image
   image: docker:27
   services:
