@@ -11,7 +11,7 @@ replicaCount: 1
 image:
   registry: "ghcr.io"
   repository: "artemkuliniak/kbot"
-  tag: "v1.0.0-66e3401"
+  tag: "v1.0.0-365cb8a"
   os: linux
   arch: amd64
   pullPolicy: IfNotPresent
