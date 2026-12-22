@@ -4,24 +4,24 @@ stages:
   - build
   - image
 
-variables:
-  GIT_DEPTH: 0
-  OS:
-    value: "linux"
-    options: ["linux", "darwin", "windows", "all"]
-    description: "Target OS (all = linux, darwin, windows)"
-  ARCH:
-    value: "amd64"
-    options: ["amd64", "arm64"]
-    description: "Target architecture"
-  RUN_TESTS:
-    value: "true"
-    options: ["true", "false"]
-    description: "Run lint and tests"
-  BUILD_IMAGE:
-    value: "false"
-    options: ["true", "false"]
-    description: "Build Docker image (linux/windows only)"
+spec:
+  inputs:
+    os:
+      default: "linux"
+      options: ["linux", "darwin", "windows", "all"]
+      description: "Target OS (all = linux, darwin, windows)"
+    arch:
+      default: "amd64"
+      options: ["amd64", "arm64"]
+      description: "Target architecture"
+    run_tests:
+      type: boolean
+      default: true
+      description: "Run lint and tests"
+    build_image:
+      type: boolean
+      default: false
+      description: "Build Docker image (linux/windows only)"
 
 info:
   stage: info
